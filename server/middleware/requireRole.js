@@ -1,6 +1,8 @@
 const { AppError } = require('../services/validation');
 
-export function requireRole(role) {
+//  requireRole('librarian') lets only librarians through
+//  Errors 401 means not logged in and 403 means logged in but the wrong user type
+function requireRole(role) {
     return (req, res, next) => {
         if (!req.session?.user){
             return next(new AppError(401, 'Please log in.'));
@@ -13,3 +15,5 @@ export function requireRole(role) {
         return next();
     };
 }
+
+module.exports = requireRole;

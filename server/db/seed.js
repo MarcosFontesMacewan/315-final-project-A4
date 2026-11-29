@@ -3,6 +3,7 @@ const bcrypt = require('bcrypt');
 const { withTransaction } = require('./pool');
 const { todayString, addDays, timestampDaysAgo } = require('../services/dates');
 
+//  Each row below follows the column order of its table
 const members = [
     ['M001', 'Jane', 'Doe', 'doe123@example.com', 'password', 'Active', null, '2026-10-31'],
     ['M002', 'Sam', 'Smith', 'sam@example.com', 'password', 'Suspended', '2026-11-01', '2026-09-01'],
@@ -36,12 +37,14 @@ const copies = [
     ['C009001', 'B009', 'OnLoan'], ['C010002', 'B010', 'Available'],
 ];
 
-export async function seed() {
+//  Wipes the tables and fills them with the sample data
+async function seed() {
     const today = todayString();
     const memberHashes = await Promise.all(members.map((row) => bcrypt.hash(row[4], 10)));
     const librarianHashes = await Promise.all(librarians.map((row) => bcrypt.hash(row[2], 10)));
 
     await withTransaction(async (client) => {
+        // Empty all tables first, so running the setup twice gives the same data
         await client.query(`TRUNCATE TABLE renewal_requests, loans, loan_requests, copies, books, librarians, members RESTART IDENTITY CASCADE`);
 
         for (let index = 0; index < members.length; index += 1) {
@@ -75,6 +78,8 @@ export async function seed() {
         await client.query('INSERT INTO copies (id, book_id, status) VALUES ($1, $2, $3)', row);
         }
 
+        // Loan requests, loans and renewals use "days ago" dates, so there are always
+        // overdue loans and loans that are not late yet
         const requestRows = [
         ['R0001', 'M001', 'B001', timestampDaysAgo(28), 'Approved', 'L001', timestampDaysAgo(28)],
         ['R0002', 'M001', 'B004', timestampDaysAgo(27), 'Approved', 'L001', timestampDaysAgo(26)],
@@ -124,6 +129,9 @@ export async function seed() {
         await client.query("SELECT setval('book_seq', 10, true)");
         await client.query("SELECT setval('request_seq', 5, true)");
         await client.query("SELECT setval('loan_seq', 5, true)");
+        // Move each id counter past the sample ids, so new rows get B011, R0006, and so on
         await client.query("SELECT setval('renewal_seq', 3, true)");
     });
 }
+
+module.exports = { seed };

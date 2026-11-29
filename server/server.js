@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 const express = require('express');
 const session = require('express-session');
 const cors = require('cors');
@@ -9,6 +9,7 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3001;
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
 
+//  Stop early with a clear message when the .env file is not set up
 if (!process.env.SESSION_SECRET) {
     throw new Error('SESSION_SECRET is required. Copy .env.example to .env and set a secret.');
 }
@@ -38,20 +39,22 @@ app.use(session({
 
 app.get('/api/health', (req, res) => res.json({ message: 'API is running' }));
 app.use('/api', require('./routes/auth'));
-app.use('/api/books', require('./routes/books'));
-app.use('/api/copies', require('./routes/copies'));
-app.use('/api/requests', require('./routes/requests'));
-app.use('/api/loans', require('./routes/loans'));
-app.use('/api/renewals', require('./routes/renewals'));
-app.use('/api/members', require('./routes/members'));
+// TODO: turn each line on when its route file exists (require() crashes on a missing file)
+// app.use('/api/books', require('./routes/books'));
+// app.use('/api/copies', require('./routes/copies'));
+// app.use('/api/requests', require('./routes/requests'));
+// app.use('/api/loans', require('./routes/loans'));
+// app.use('/api/renewals', require('./routes/renewals'));
 
 app.use((req, res) => res.status(404).json({ error: 'Route not found.' }));
 app.use(errorHandler);
 
+//  Start the server
 const server = app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}`);
 });
 
+//  Press Ctrl+C in terminal to stop taking requests, then close the database connections
 async function shutdown() {
     server.close(async () => {
         await pool.end();

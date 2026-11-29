@@ -6,7 +6,7 @@ DO $$ BEGIN CREATE TYPE renewal_status AS ENUM ('Pending', 'Approved', 'Denied')
 DO $$ BEGIN CREATE TYPE loan_status AS ENUM ('Active', 'Returned'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DO $$ BEGIN CREATE TYPE fee_status AS ENUM ('None', 'Unpaid', 'Paid'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
---  Sequences
+--  Sequences make the ids: M001, B001, R0001, LN0001, etc.
 CREATE SEQUENCE IF NOT EXISTS member_seq START 1;
 CREATE SEQUENCE IF NOT EXISTS librarian_seq START 1;
 CREATE SEQUENCE IF NOT EXISTS book_seq START 1;
@@ -94,7 +94,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS one_pending_renewal
 CREATE UNIQUE INDEX IF NOT EXISTS one_active_loan_per_copy
     ON loans(copy_id) WHERE status = 'Active';
 
---  IDs
+--  Indexes on columns that the pages search by since PostgreSQL does not index foreign keys on its own
 CREATE INDEX IF NOT EXISTS loans_member_id_idx ON loans(member_id);
 CREATE INDEX IF NOT EXISTS loans_copy_id_idx ON loans(copy_id);
 CREATE INDEX IF NOT EXISTS copies_book_id_idx ON copies(book_id);
