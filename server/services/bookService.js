@@ -1,10 +1,13 @@
 const { query, withTransaction } = require('../db/pool');
 const { AppError } = require('./validation');
 
+//  Column lists for SELECT and RETURNING
 const BOOK_COLUMNS = `id, isbn, title, author, genre, language,
     publish_date AS "publishDate", cover_url AS "coverUrl"`;
 const COPY_COLUMNS = `id, book_id AS "bookId", status`;
 
+//  When it is the ISBN, send a 400 with the message for the ISBN field
+//  Any other error is thrown again unchanged
 function rethrowBookWriteError(error) {
     if (error?.code === '23505' && String(error.constraint || '').toLowerCase().includes('isbn')) {
         throw new AppError(400, 'Check the book details.', {
@@ -14,16 +17,19 @@ function rethrowBookWriteError(error) {
     throw error;
 }
 
+//  All books sorted by title
 async function listBooks() {
     const result = await query(`SELECT ${BOOK_COLUMNS} FROM books ORDER BY title`);
     return result.rows;
 }
 
+//  All copies, grouped by book
 async function listCopies() {
     const result = await query(`SELECT ${COPY_COLUMNS} FROM copies ORDER BY book_id, id`);
     return result.rows;
 }
 
+//  Adds the book and its copies in one transaction
 async function createBook(fields, copyCount) {
     if (!Number.isInteger(copyCount) || copyCount < 1 || copyCount > 10) {
         throw new AppError(400, 'Check the book details.', { copies: 'Enter 1 to 10.' });
@@ -47,6 +53,9 @@ async function createBook(fields, copyCount) {
     }
 }
 
+//  Adds `count` new copies to a book. Call it inside a transaction
+//  Locks the book row first, so two requests cannot take the same copy number
+//  Copy id = C + book number + 3-digit copy number
 async function addCopiesForBook(client, bookId, count) {
     await client.query('SELECT id FROM books WHERE id = $1 FOR UPDATE', [bookId]);
     const highest = await client.query(
@@ -72,6 +81,7 @@ async function addCopiesForBook(client, bookId, count) {
     return copies;
 }
 
+//  Replaces the details of one book
 async function updateBook(bookId, fields) {
     try {
         const result = await query(
@@ -83,6 +93,7 @@ async function updateBook(bookId, fields) {
         [bookId, fields.isbn, fields.title, fields.author, fields.genre, fields.language, fields.publishDate, fields.coverUrl]
         );
 
+        //  No row updated means the id does not exist
         if (!result.rows[0]) {
             throw new AppError(404, 'Book not found.');
         }
@@ -94,6 +105,7 @@ async function updateBook(bookId, fields) {
     }
 }
 
+//  Blocked with a 400 when a copy is on loan or the book has loan history
 async function deleteBook(bookId) {
     return withTransaction(async (client) => {
         const book = await client.query('SELECT id FROM books WHERE id = $1 FOR UPDATE', [bookId]);
@@ -101,7 +113,7 @@ async function deleteBook(bookId) {
             throw new AppError(404, 'Book not found.');
         }
 
-        // Check this first: an on-loan copy should produce the specific business-rule message.
+        // An on-loan copy should produce the specific business-rule message
         const onLoan = await client.query(
         `SELECT EXISTS (SELECT 1 FROM copies WHERE book_id = $1 AND status = 'OnLoan') AS value`,
         [bookId]
@@ -109,6 +121,7 @@ async function deleteBook(bookId) {
 
         if (onLoan.rows[0].value) throw new AppError(400, 'A copy is on loan.');
 
+        //  Loans and requests keep pointing at the book, so a book with history stays in the catalog
         const history = await client.query(
         `SELECT
             EXISTS (SELECT 1 FROM loans l JOIN copies c ON c.id = l.copy_id WHERE c.book_id = $1)
@@ -125,6 +138,7 @@ async function deleteBook(bookId) {
     });
 }
 
+//  Adds one copy to an existing book
 async function addCopy(bookId) {
     return withTransaction(async (client) => {
         const book = await client.query('SELECT id FROM books WHERE id = $1 FOR UPDATE', [bookId]);
@@ -137,6 +151,7 @@ async function addCopy(bookId) {
     });
 }
 
+//  Sets a copy to Available or Unavailable (a copy on loan cannot change)
 async function setCopyStatus(copyId, status) {
     if (!['Available', 'Unavailable'].includes(status)) {
         throw new AppError(400, 'Use Available or Unavailable.');

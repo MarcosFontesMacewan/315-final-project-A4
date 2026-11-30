@@ -6,6 +6,7 @@ const { RULES, feeOwed, loanDaysFor } = require('./businessRules');
 const REQUEST_COLUMNS = `id, member_id AS "memberId", book_id AS "bookId",
     requested_at AS "requestedAt", status, decided_by AS "decidedBy", decided_at AS "decidedAt"`;
 
+//  A member sees only their own requests, a librarian sees all of them
 async function listRequests(role, userId, status) {
     const values = [];
     const where = [];
@@ -29,6 +30,8 @@ async function listRequests(role, userId, status) {
     return result.rows;
 }
 
+//  Checks every borrow rule for one member and one book
+//  Returns the reason text when the member cannot borrow, or null when all is fine
 async function borrowBlockReason(client, memberId, bookId, today, currentRequestId = null) {
     const memberResult = await client.query('SELECT id, status FROM members WHERE id = $1 FOR UPDATE', [memberId]);
     const member = memberResult.rows[0];
@@ -40,15 +43,17 @@ async function borrowBlockReason(client, memberId, bookId, today, currentRequest
         return 'Your account is suspended.';
     }
 
+    //  At most RULES.MAX_ACTIVE_LOANS active loans
     const active = await client.query(
         `SELECT COUNT(*)::integer AS count FROM loans WHERE member_id = $1 AND status = 'Active'`,
         [memberId]
     );
 
     if (active.rows[0].count >= RULES.MAX_ACTIVE_LOANS) {
-        return 'You already have 5 books on loan.';
+        return `You already have ${RULES.MAX_ACTIVE_LOANS} books on loan.`;
     }
 
+    //  No unpaid late fee on any loan
     const loanRows = await client.query(
         `SELECT expected_return_date AS "expectedReturnDate",
                 actual_return_date AS "actualReturnDate", fee_status AS "feeStatus"
@@ -60,6 +65,7 @@ async function borrowBlockReason(client, memberId, bookId, today, currentRequest
         return 'Pay your late fees before you borrow.';
     }
 
+    //  One pending request per member and book
     const duplicate = await client.query(
         `SELECT EXISTS (
         SELECT 1 FROM loan_requests
@@ -73,6 +79,7 @@ async function borrowBlockReason(client, memberId, bookId, today, currentRequest
         return 'You already requested this book.';
     }
 
+    //  No new request for a book the member already has on loan
     const alreadyBorrowed = await client.query(
         `SELECT EXISTS (
         SELECT 1 FROM loans l JOIN copies c ON c.id = l.copy_id
@@ -88,6 +95,8 @@ async function borrowBlockReason(client, memberId, bookId, today, currentRequest
     return null;
 }
 
+//  A member asks for a book, the app then checks the rules, then saves a Pending request
+//  A suspended member gets 403, any other broken rule gets 400
 async function createRequest(memberId, bookId) {
     if (typeof bookId !== 'string' || !bookId.trim()) {
         throw new AppError(400, 'bookId is required.');
@@ -114,6 +123,8 @@ async function createRequest(memberId, bookId) {
     });
 }
 
+//  A librarian approves or denies requests, a member cancels their own requests
+//  Approve also creates the loan and marks the copy OnLoan, all in one transaction
 async function updateRequest(requestId, status, actor) {
     if (!['Approved', 'Denied', 'Cancelled'].includes(status)) {
         throw new AppError(400, 'Use Approved, Denied, or Cancelled.');
@@ -141,9 +152,10 @@ async function updateRequest(requestId, status, actor) {
 
         let loan = null;
         if (status === 'Approved') {
+            // The librarian is allowed to approve, so a broken rule is always a 400 here
             const reason = await borrowBlockReason(client, request.memberId, request.bookId, todayString(), request.id);
             if (reason) {
-                throw new AppError(reason === 'Your account is suspended.' ? 403 : 400, reason);
+                throw new AppError(400, reason);
             }
 
             const copyResult = await client.query(
@@ -160,7 +172,8 @@ async function updateRequest(requestId, status, actor) {
 
             const bookResult = await client.query('SELECT publish_date AS "publishDate" FROM books WHERE id = $1', [request.bookId]);
             const today = todayString();
-            const dueDate = addDays(today, loanDaysFor(bookResult.rows[0].publishDate, today));
+            // loanDaysFor needs the whole book object ({ publishDate }), not only the date text
+            const dueDate = addDays(today, loanDaysFor(bookResult.rows[0], today));
             const loanResult = await client.query(
                 `INSERT INTO loans (member_id, copy_id, request_id, loan_date, expected_return_date)
                 VALUES ($1, $2, $3, $4, $5)

@@ -10,6 +10,7 @@ router.get('/', requireLogin, async (req, res) => {
     return res.json({ copies });
 });
 
+//  PUT /api/copies/:id with { status }: Available or Unavailable (librarian only)
 router.put('/:id', requireLogin, requireRole('librarian'), async (req, res) => {
     const copy = await bookService.setCopyStatus(req.params.id, req.body?.status);
     return res.json({ copy });
