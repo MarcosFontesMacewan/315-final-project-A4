@@ -1,51 +1,44 @@
-import { createContext, useContext, useState } from 'react';
-
-// Import initial user data
-import { initialMembers, initialLibrarians } from '../data/mockData';
+import { createContext, useContext, useState, useEffect } from 'react';
+import { request } from '../api/http';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null); // { role: 'member'|'librarian', ...user }
+  const [checking, setChecking] = useState(true); // true until GET /api/me has answered
 
-  // Match login credentials present in the mock data (Members)
+  // On page load: the browser still has the session cookie, so ask the server who this is
+  useEffect(() => {
+    request('GET', '/me').then((res) => {
+      if (res.ok) setUser(res.user);
+      setChecking(false);
+    });
+  }, []);
+
+  // POST /api/login. The server answers { user } and sets the session cookie
+  async function login(body) {
+    const res = await request('POST', '/login', body);
+    if (!res.ok) return { ok: false, error: res.reason };
+    setUser(res.user);
+    return { ok: true };
+  }
+
   function loginMember(email, password) {
-    const m = initialMembers.find(
-      (x) => x.email === email && x.password === password
-    );
-    if (!m) return { ok: false, error: 'Invalid credentials' };
-    setUser({ role: 'member', ...m });
-    return { ok: true };
+    return login({ role: 'member', email, password });
   }
 
-  function registerMember({ firstName, lastName, email, password }) {
-    if (initialMembers.some((m) => m.email === email)) {
-      return { ok: false, error: 'Email already registered' };
-    }
-
-    // No need to persist yet
-    // setUser({ role: 'member', id: 'M' + Date.now(), firstName, lastName, email,
-              // status: 'Active' });
-
-    setUser({ role: 'member', id: 'M001', firstName, lastName, email,
-               status: 'Active' });
-    return { ok: true };
-  }
-
-  // Match login credentials present in mock data (Librarians)
   function loginLibrarian(username, password) {
-    const l = initialLibrarians.find(
-      (x) => x.username === username && x.password === password
-    );
-    if (!l) return { ok: false, error: 'Invalid credentials' };
-    setUser({ role: 'librarian', ...l });
-    return { ok: true };
+    return login({ role: 'librarian', username, password });
   }
 
-  function logout() { setUser(null); }
+  // POST /api/logout ends the session on the server, then the user is cleared here
+  async function logout() {
+    await request('POST', '/logout');
+    setUser(null);
+  }
 
   return (
-    <AuthContext.Provider value={{ user, loginMember, registerMember, loginLibrarian, logout }}>
+    <AuthContext.Provider value={{ user, checking, loginMember, loginLibrarian, logout }}>
       {children}
     </AuthContext.Provider>
   );

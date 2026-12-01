@@ -9,9 +9,9 @@ export default function Login() {
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    const res = loginMember(email, password);
+    const res = await loginMember(email, password);
     if (!res.ok) setError(res.error);
     else navigate('/home');
   }
