@@ -39,8 +39,8 @@ export default function Fees() {
     const title = bookForLoan(selected, copies, books)?.title;
     const paidAmount = amount;
     setPaying(true); // button will show as "Paying..."
-    setTimeout(() => { // short fake delay so the user sees it happen aka. pretend we have actual backend for payment
-      const result = payFee(loanId);
+    setTimeout(async () => { // short fake delay so the user sees it happen aka. pretend we have actual backend for payment
+      const result = await payFee(loanId);
       setPaying(false);
       if (!result.ok) return setErrors({ loan: result.reason });
       setReceipt({ title, amount: paidAmount });

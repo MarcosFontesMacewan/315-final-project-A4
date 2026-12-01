@@ -39,13 +39,13 @@ app.use(session({
 
 app.get('/api/health', (req, res) => res.json({ message: 'API is running' }));
 app.use('/api', require('./routes/auth'));
-// TODO: turn each line on when its route file exists (require() crashes on a missing file)
+
 app.use('/api/members', require('./routes/members'));
 app.use('/api/books', require('./routes/books'));
 app.use('/api/copies', require('./routes/copies'));
 app.use('/api/requests', require('./routes/requests'));
 app.use('/api/loans', require('./routes/loans'));
-// app.use('/api/renewals', require('./routes/renewals'));
+app.use('/api/renewals', require('./routes/renewals'));
 
 app.use((req, res) => res.status(404).json({ error: 'Route not found.' }));
 app.use(errorHandler);

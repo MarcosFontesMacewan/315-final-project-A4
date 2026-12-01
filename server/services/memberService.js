@@ -20,11 +20,11 @@ async function suspendLateMembers(today = todayString()) {
                         AND l.status = 'Active'
                         AND l.expected_return_date < ($1::date - $2::int)
             )`,
-            [today, RULES.SUSPEND_AFTER_DAYS]
+        [today, RULES.SUSPEND_AFTER_DAYS]
     );
 }
 
-//  +Finds a member (by email) or a librarian (by username)
+//  Finds a member (by email) or a librarian (by username)
 //  Returns the row with passwordHash, or null when nobody matches
 async function getLoginRow(role, login) {
     if (role === 'member') {

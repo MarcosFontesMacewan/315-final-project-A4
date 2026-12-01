@@ -35,7 +35,7 @@ function lateFee(days) {
     return RULES.FEE_FIRST_DAY + (days - 1) * RULES.FEE_PER_EXTRA_DAY;
 }
 
-// `What the member owes now
+//  What the member owes now
 function feeOwed(loan, today) {
     if (loan.feeStatus === 'Paid') return 0;
     return lateFee(daysOverdue(loan, today));

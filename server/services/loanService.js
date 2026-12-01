@@ -19,6 +19,7 @@ const LOAN_SELECT = `SELECT
     l.status
     FROM loans l JOIN copies c ON c.id = l.copy_id`;
 
+//  Adds how many days late, and the fee the member owes now
 function withMoney(loan, today) {
     return {
         ...loan,
@@ -27,6 +28,7 @@ function withMoney(loan, today) {
     };
 }
 
+//  A member sees only their own loans, a librarian sees all of them
 async function listLoans(role, userId, status) {
     const today = todayString();
     const values = [];
@@ -49,6 +51,8 @@ async function listLoans(role, userId, status) {
     return result.rows.map((loan) => withMoney(loan, today));
 }
 
+//  Closes the loan and frees the copy
+//  If the loan is late, then the fee is saved and the fee status becomes Unpaid
 async function returnLoan(loanId) {
     return withTransaction(async (client) => {
         const result = await client.query(
@@ -69,24 +73,24 @@ async function returnLoan(loanId) {
 
         const today = todayString();
         const fee = feeForDates(loan.expectedReturnDate, today, loan.feeStatus);
-        const updated = await client.query(
+        await client.query(
             `UPDATE loans
                 SET status = 'Returned', actual_return_date = $2,
                     late_fee = CASE WHEN $3 > 0 THEN $3 ELSE late_fee END,
                     fee_status = CASE WHEN $3 > 0 THEN 'Unpaid'::fee_status ELSE fee_status END
-                WHERE id = $1
-                RETURNING id, member_id AS "memberId", copy_id AS "copyId", request_id AS "requestId",
-                        loan_date AS "loanDate", expected_return_date AS "expectedReturnDate",
-                        actual_return_date AS "actualReturnDate", renew_count AS "renewCount",
-                        late_fee AS "lateFee", fee_status AS "feeStatus", fee_paid_date AS "feePaidDate", status`,
+                WHERE id = $1`,
             [loanId, today, fee]
         );
-
         await client.query(`UPDATE copies SET status = 'Available' WHERE id = $1`, [loan.copyId]);
+
+        //  Read the loan again with LOAN_SELECT so it has the same fields as the list
+        const updated = await client.query(`${LOAN_SELECT} WHERE l.id = $1`, [loanId]);
         return withMoney(updated.rows[0], today);
     });
 }
 
+//  Marks the fee of one of their own loans as Paid
+//  The card details never reach the server such that the browser would only asks to pay the loan
 async function payFee(loanId, memberId) {
     return withTransaction(async (client) => {
         const result = await client.query(

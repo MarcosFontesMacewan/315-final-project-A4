@@ -44,11 +44,11 @@ export default function ManageBooks() {
     setEditingId(null);
   }
 
-  function handleSave(fields, copyCount) {
+  async function handleSave(fields, copyCount) {
     const result =
       formMode === 'add'
-        ? addBook(fields, copyCount)
-        : updateBook(editingId, fields);
+        ? await addBook(fields, copyCount)
+        : await updateBook(editingId, fields);
 
     if (!result.ok) {
       setNotice({ kind: 'error', text: result.reason });
@@ -59,8 +59,8 @@ export default function ManageBooks() {
     }
   }
 
-  function handleRemove(book) {
-    const result = removeBook(book.id);
+  async function handleRemove(book) {
+    const result = await removeBook(book.id);
     setConfirmingId(null);
     setNotice(
       result.ok

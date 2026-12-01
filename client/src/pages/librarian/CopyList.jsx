@@ -11,8 +11,8 @@ export default function CopyList({ bookId }) {
     [copies, bookId]
   );
 
-  function handleStatusChange(copyId, value) {
-    const result = setCopyStatus(copyId, value);
+  async function handleStatusChange(copyId, value) {
+    const result = await setCopyStatus(copyId, value);
     if (!result.ok) {
       setMessage(result.reason);
     } else {
