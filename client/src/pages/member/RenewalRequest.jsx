@@ -25,9 +25,9 @@ export default function RenewalRequest() {
   const daysProblem = renewalDaysError(n); // null when OK
   const newDue = selected && !daysProblem ? addDays(selected.expectedReturnDate, n) : null;
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    const result = renewLoan(loanId, n);
+    const result = await renewLoan(loanId, n);
     if (!result.ok) return setError(result.reason);
     const title = bookForLoan(selected, copies, books)?.title;
 
