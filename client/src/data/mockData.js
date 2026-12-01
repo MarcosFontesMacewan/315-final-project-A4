@@ -76,7 +76,7 @@ export const initialCopies = [
 
 export const initialLoans = [
   { id: 'LN0001', memberId: 'M001', copyId: 'C001002', requestId: 'R0001',
-    loanDate: '2026-10-20', expectedReturnDate: '2026-11-10', actualReturnDate: null,
+    loanDate: '2026-10-20', expectedReturnDate: '2026-12-10', actualReturnDate: null,
     renewCount: 0, lateFee: 0, feeStatus: 'None', feePaidDate: null, status: 'Active' },
   { id: 'LN0002', memberId: 'M001', copyId: 'C004001', requestId: 'R0002',
     loanDate: '2026-11-02', expectedReturnDate: '2026-11-23', actualReturnDate: null,

@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 
 export default function Rentals() {
   const { user } = useAuth();
-  const { books, activeLoansForMember } = useData();
+  const { books, copies, activeLoansForMember } = useData();
 
   // Get the active loans for the logged-in member
   const myLoans = user ? activeLoansForMember(user.id) : [];
@@ -27,9 +27,16 @@ export default function Rentals() {
         <div className="book-grid">
           {myLoans.map((loan) => {
             // Find the book details for this loan
-            const book = books.find((b) => b.id === loan.bookId);
+            const copy = copies.find((c) => c.id === loan.copyId);
+            const book = copy && books.find((b) => b.id === copy.bookId);
             // Fallback if the book data is missing for some reason
-            if (!book) return null; 
+            if (!book) {
+              return (
+                <div key={loan.id} className="loan-details">
+                  Loan {loan.id} — book data missing
+                </div>
+              );
+            }
 
             return (
               <BookCard
