@@ -14,10 +14,15 @@ export default function Rentals() {
     <div className="page">
       <div className="page-header">
         <h1>My Rentals</h1>
-        <Link to="/home/rentals/renewal-request" className="btn btn-primary">
-          Request Renewal
+        <div className="page-header-actions">
+          <Link to="/home/rentals/renewal-request" className="btn btn-primary">
+            Request Renewal
+          </Link>
+          <Link to="/home/rentals/fees" className="btn btn-primary">
+          View Fees
         </Link>
       </div>
+    </div>
 
       <h2>Currently Borrowed</h2>
       
