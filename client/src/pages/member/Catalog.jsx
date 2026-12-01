@@ -1,13 +1,14 @@
 import { useState } from 'react';
+import { useAuth } from '../../context/AuthContext'; 
 import { useData } from '../../context/DataContext';
 import BookCard from '../../components/ui/BookCard';
 import SearchBar from '../../components/ui/SearchBar';
 import FilterSelect from '../../components/ui/FilterSelect';
 
 export default function Catalog() {
-  const { books, availableCopies, borrowBook } = useData();
+  const { user } = useAuth();
+  const { books, availableCopies, borrowBook, requests } = useData();
   const [query, setQuery] = useState('');
-  const [notice, setNotice] = useState(''); // answer of the last Borrow click
   const [genre, setGenre] = useState(null);
   const [language, setLanguage] = useState(null);
 
@@ -24,16 +25,37 @@ export default function Catalog() {
     return matchesQuery && (!genre || b.genre === genre) && (!language || b.language === language);
   });
 
-  // Sends the loan request. The answer is "sent" or the reason the rules gave
-  async function handleBorrow(bookId) {
-    const result = await borrowBook(bookId);
-    setNotice(result.ok ? 'Request sent. A librarian will review it.' : result.reason);
-  }
+  const hasPendingRequest = (bookId) => {
+    if (!user) return false;
+    return requests.some(
+      (r) => r.memberId === user.id && r.bookId === bookId && r.status === 'Pending'
+    );
+  };
+
+  const renderFooter = (book) => {
+    if (hasPendingRequest(book.id)) {
+      return <button disabled>Requested</button>;
+    }
+    
+    if (availableCopies(book.id).length === 0) {
+      return <span>Unavailable</span>;
+    }
+
+    return (
+      <button
+        onClick={() => {
+          const res = borrowBook(user.id, book.id);
+          if (!res.ok) alert(res.reason); 
+        }}
+      >
+        Borrow
+      </button>
+    );
+  };
 
   return (
     <div className="catalog-page">
       <h1>Catalog</h1>
-      {notice && <p className="notice">{notice}</p>}
       <div className="catalog-toolbar">
         <SearchBar value={query} onChange={setQuery} />
         <FilterSelect label="Genre" options={genres} selected={genre} onSelect={setGenre} />
@@ -44,11 +66,7 @@ export default function Catalog() {
           <BookCard
             key={b.id}
             book={b}
-            footer={
-              availableCopies(b.id).length > 0
-                ? <button onClick={() => handleBorrow(b.id)}>Borrow</button>
-                : <span>Unavailable</span>
-            }
+            footer={renderFooter(b)}
           />
         ))}
         {filtered.length === 0 && <p>No books match your filters.</p>}

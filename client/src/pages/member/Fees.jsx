@@ -7,10 +7,11 @@ import { daysOverdue, feeOwed, formatMoney, bookForLoan } from '../../utils/busi
 import { validateCard } from '../../utils/validation';
 import FormField from '../../components/forms/FormField';
 import '../../styles/forms.css';
+import DataStatus from '../../components/common/DataStatus';
 
 export default function Fees() {
   const { user } = useAuth();
-  const { loans, copies, books, payFee } = useData();
+  const { loans, copies, books, payFee, loading, loadError } = useData();
 
   // Card data will live in this component only
   const [loanId, setLoanId] = useState('');
@@ -29,24 +30,21 @@ export default function Fees() {
     setCard((prev) => ({ ...prev, [key]: value }));
   }
 
-  function handlePay(e) {
+  async function handlePay(e) {
     e.preventDefault();
-    if (paying) return; // stops a double click
+    if (paying) return;
     const found = validateCard(card, loanId);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
-    const title = bookForLoan(selected, copies, books)?.title;
-    const paidAmount = amount;
-    setPaying(true); // button will show as "Paying..."
-    setTimeout(async () => { // short fake delay so the user sees it happen aka. pretend we have actual backend for payment
-      const result = await payFee(loanId);
-      setPaying(false);
-      if (!result.ok) return setErrors({ loan: result.reason });
-      setReceipt({ title, amount: paidAmount });
-      setLoanId('');
-      setCard({ name: '', number: '', expiry: '', cvc: '' }); // clear the card data
-    }, 600);
+    const title = bookForLoan(selected, copies, books)?.title || 'your book';
+    setPaying(true);
+    const result = await payFee(loanId);
+    setPaying(false);
+    if (!result.ok) return setErrors({ loan: result.reason });
+    setReceipt({ title, amount: result.amount ?? amount });
+    setLoanId('');
+    setCard({ name: '', number: '', expiry: '', cvc: '' });
   }
 
   if (!user) return <div className="form-page"><p>Please <Link to="/">log in</Link> first.</p></div>;
@@ -65,10 +63,11 @@ export default function Fees() {
     );
   }
 
-  if (owing.length === 0) {
+  if (!loading && !loadError && owing.length === 0) {
     return (
       <div className="form-page">
         <h1>Pay Overdue Fees</h1>
+        <DataStatus loading={loading} error={loadError} />
         <div className="form-card">
           <p>You have no fees to pay.</p>
           <Link to="/home/rentals">Back to Rentals</Link>
@@ -80,6 +79,7 @@ export default function Fees() {
   return (
     <div className="form-page">
       <h1>Pay Overdue Fees</h1>
+      <DataStatus loading={loading} error={loadError} />
       <form className="form-card" onSubmit={handlePay}>
         <FormField label="Overdue book" error={errors.loan}>
           <select value={loanId} onChange={(e) => setLoanId(e.target.value)}>

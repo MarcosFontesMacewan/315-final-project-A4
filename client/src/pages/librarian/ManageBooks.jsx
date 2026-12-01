@@ -6,10 +6,11 @@ import Button from '../../components/ui/Button';
 import BookForm from './BookForm';
 import CopyList from './CopyList';
 import BookCard from '../../components/ui/BookCard';
+import DataStatus from '../../components/common/DataStatus';
 import '../../styles/librarian.css';
 
 export default function ManageBooks() {
-  const { books, copies, addBook, updateBook, removeBook } = useData();
+  const { books, copies, addBook, updateBook, removeBook, loading, loadError } = useData();
 
   const [query, setQuery] = useState('');
   const [formMode, setFormMode] = useState(null);
@@ -45,10 +46,9 @@ export default function ManageBooks() {
   }
 
   async function handleSave(fields, copyCount) {
-    const result =
-      formMode === 'add'
-        ? await addBook(fields, copyCount)
-        : await updateBook(editingId, fields);
+    const result = formMode === 'add'
+      ? await addBook(fields, copyCount)
+      : await updateBook(editingId, fields);
 
     if (!result.ok) {
       setNotice({ kind: 'error', text: result.reason });
@@ -80,6 +80,8 @@ export default function ManageBooks() {
         <Button onClick={openAdd}>Add Entry</Button>
       </div>
 
+      <DataStatus loading={loading} error={loadError} />
+
       {notice && (
         <div className={`notice notice-${notice.kind}`} role="status">
           {notice.text}
@@ -100,9 +102,10 @@ export default function ManageBooks() {
         </div>
       )}
 
-      {shown.length === 0 ? (
-        <p className="empty-state">No books match your search.</p>
-      ) : (
+      {!loading && !loadError && (
+        shown.length === 0 ? (
+          <p className="empty-state">No books match your search.</p>
+        ) : (
         <div className="book-grid">
           {shown.map((book) => {
             const bookCopies = copies.filter((c) => c.bookId === book.id);
@@ -140,6 +143,7 @@ export default function ManageBooks() {
             );
           })}
         </div>
+        )
       )}
     </div>
   );
