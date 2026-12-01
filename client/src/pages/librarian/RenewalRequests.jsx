@@ -38,10 +38,10 @@ export default function RenewalRequests() {
   }, [rows, status]);
 
   // One handler for both buttons
-  function decide(row, isApprove) {
+  async function decide(row, isApprove) {
     const result = isApprove
-      ? approveRenewal(row.id, user.id)
-      : denyRenewal(row.id, user.id);
+      ? await approveRenewal(row.id, user.id)
+      : await denyRenewal(row.id, user.id);
 
     if (!result.ok) {
       setNotice({ kind: 'error', text: result.reason });
