@@ -17,7 +17,7 @@ export default function BookForm({ mode, book, books, onSave, onCancel }) {
 
   const [copies, setCopies] = useState('1');
   const [errors, setErrors] = useState({});
-  const [lookup, setLookup] = useState('idle'); // 'idle' | 'loading' | 'notfound'
+  useState('idle'); // 'idle' | 'loading' | 'notfound' | 'failed'
 
   function setField(key, value) {
     if (key === 'isbn') setLookup('idle');
@@ -35,7 +35,14 @@ export default function BookForm({ mode, book, books, onSave, onCancel }) {
     setErrors((prev) => ({ ...prev, isbn: undefined }));
     setLookup('loading');
 
-    const found = await lookUpIsbn(digits);
+    // A thrown error means the request failed (offline, Open Library down). The fields stay editable
+    let found;
+    try {
+      found = await lookUpIsbn(digits);
+    } catch {
+      setLookup('failed');
+      return;
+    }
     if (!found) {
       setLookup('notfound');
       return;
@@ -93,6 +100,7 @@ export default function BookForm({ mode, book, books, onSave, onCancel }) {
 
       {lookup === 'loading' && <p>Looking up...</p>}
       {lookup === 'notfound' && <p>Book not found</p>}
+      {lookup === 'failed' && <p>Lookup failed. Try again, or type the details yourself.</p>}
 
       {textField('Title', 'title')}
       {textField('Author', 'author')}

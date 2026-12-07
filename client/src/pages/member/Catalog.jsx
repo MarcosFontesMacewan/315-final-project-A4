@@ -43,8 +43,8 @@ export default function Catalog() {
 
     return (
       <button
-        onClick={() => {
-          const res = borrowBook(user.id, book.id);
+        onClick={async () => {
+          const res = await borrowBook(book.id);
           if (!res.ok) alert(res.reason); 
         }}
       >

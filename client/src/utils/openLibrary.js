@@ -1,24 +1,14 @@
-// Fake ISBN lookup for the prototype
+// Looks up a book on Open Library by ISBN. Called from the browser with fetch (Lab 8 style)
 
-const FAKE_RESULTS = {
-    '9780553418026': { title: 'The Martian', author: 'Andy Weir', genre: 'Science Fiction', language: 'English' },
-    '9780593135204': { title: 'Project Hail Mary', author: 'Andy Weir', genre: 'Science Fiction', language: 'English' },
-    '9780441569595': { title: 'Neuromancer', author: 'William Gibson', genre: 'Science Fiction', language: 'English' },
-  };
-
-  const LANGUAGE_NAMES = {
+const LANGUAGE_NAMES = {
   eng: 'English', fre: 'French', fra: 'French', spa: 'Spanish',
   ger: 'German', deu: 'German', ita: 'Italian', por: 'Portuguese',
   rus: 'Russian', jpn: 'Japanese', chi: 'Chinese', zho: 'Chinese',
 };
+
   
-  // Pretend to wait for the network
-  function wait(ms) {
-    return new Promise((resolve) => setTimeout(resolve, ms));
-  }
-  
-  // Returns the book details, or null when the ISBN is not found
-  export async function lookUpIsbn(isbn) {
+// Returns the book details, or null when the ISBN is not found
+export async function lookUpIsbn(isbn) {
   const url = `https://openlibrary.org/search.json?isbn=${isbn}&fields=title,author_name,subject,language&limit=1`;
 
   try {
@@ -37,7 +27,7 @@ const FAKE_RESULTS = {
     };
   } catch (err) {
     console.error('Open Library lookup failed:', err);
-    return null; // network failure, "Book not found" path, form stays editable
+    throw err; // BookForm catches this and shows "Lookup failed"; the form stays editable
   }
 }
 
