@@ -41,7 +41,7 @@ export default function App() {
         <Route path="/librarian/members" element={<Members />} />
         <Route path="/librarian/members/loan-request" element={<LoanRequests />} />
         <Route path="/librarian/members/renewal-request" element={<RenewalRequests />} />
-        <Route path="/librarian/suspensions" element={<Suspensions />} />
+        <Route path="/librarian/members/suspensions" element={<Suspensions />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

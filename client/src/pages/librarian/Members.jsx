@@ -26,7 +26,7 @@ export default function Members() {
           <button className="btn" onClick={() => navigate('/librarian/members/renewal-request')}>
             Renewal Requests
           </button>
-          <button className="btn" onClick={() => navigate('/librarian/suspensions')}>
+          <button className="btn" onClick={() => navigate('/librarian/members/suspensions')}>
             View Suspensions
           </button>
         </div>
