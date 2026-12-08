@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/layout/Layout';
 
 import MemberLogin from './pages/member/Login';
+import Register from './pages/member/Register';
 import MemberHome from './pages/member/Home';
 import Catalog from './pages/member/Catalog';
 import Rentals from './pages/member/Rentals';
@@ -22,6 +23,7 @@ export default function App() {
     <Routes>
       {/* Member side */}
       <Route path="/" element={<MemberLogin />} />
+      <Route path="/register" element={<Register />} />
       <Route element={<Layout />}>
         <Route path="/home" element={<MemberHome />} />
         <Route path="/home/catalog" element={<Catalog />} />

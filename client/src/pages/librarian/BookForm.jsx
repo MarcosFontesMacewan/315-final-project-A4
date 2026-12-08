@@ -17,7 +17,7 @@ export default function BookForm({ mode, book, books, onSave, onCancel }) {
 
   const [copies, setCopies] = useState('1');
   const [errors, setErrors] = useState({});
-  useState('idle'); // 'idle' | 'loading' | 'notfound' | 'failed'
+  const [lookup, setLookup] = useState('idle');  // 'idle' | 'loading' | 'notfound' | 'failed'
 
   function setField(key, value) {
     if (key === 'isbn') setLookup('idle');

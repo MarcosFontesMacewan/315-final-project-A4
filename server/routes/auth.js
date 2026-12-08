@@ -1,5 +1,6 @@
 const express = require('express');
 const bcrypt = require('bcrypt');
+const { query } = require('../db/pool');
 const requireLogin = require('../middleware/requireLogin');
 const memberService = require('../services/memberService');
 const { AppError } = require('../services/validation');
@@ -65,5 +66,44 @@ router.get('/me', requireLogin, async (req, res) => {
     }
     return res.json({ user: { role, ...user } });
 });
+
+// Register a new member
+
+router.post('/register', async (req, res) => {
+  const { firstName, lastName, email, password } = req.body;
+
+  try {
+    // Check if email exists
+    const userCheck = await query('SELECT id FROM members WHERE email = $1', [email]);
+    if (userCheck.rows.length > 0) {
+      return res.status(400).json({ reason: 'Email is already registered' });
+    }
+
+    // Hash password
+    const salt = await bcrypt.genSalt(10);
+    const passwordHash = await bcrypt.hash(password, salt);
+
+    // Insert into DB 
+    const result = await query(
+      `INSERT INTO members (first_name, last_name, email, password_hash) 
+       VALUES ($1, $2, $3, $4) 
+       RETURNING id, first_name, last_name, email, status`,
+      [firstName, lastName, email, passwordHash]
+    );
+
+    const newUser = result.rows[0];
+
+    // Log them in immediately by setting the session
+    // (Adapt this depending on how your login route sets the session)
+    req.session.user = { role: 'member', ...newUser };
+    
+    res.status(201).json({ user: { role: 'member', ...newUser } });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ reason: 'Server error during registration' });
+  }
+});
+
 
 module.exports = router;

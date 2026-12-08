@@ -29,5 +29,6 @@ export default function Login() {
         <Link to="/member">Member login</Link>
       </form>
     </div>
+    
   );
 }

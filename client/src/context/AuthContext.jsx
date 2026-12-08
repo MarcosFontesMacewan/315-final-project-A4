@@ -31,6 +31,19 @@ export function AuthProvider({ children }) {
     return login({ role: 'librarian', username, password });
   }
 
+   async function registerMember({ firstName, lastName, email, password }) {
+    const res = await request('POST', '/register', { 
+      firstName, 
+      lastName, 
+      email, 
+      password 
+    });
+    
+    if (!res.ok) return { ok: false, error: res.reason };
+    setUser(res.user);
+    return { ok: true };
+  }
+
   // POST /api/logout ends the session on the server, then the user is cleared here
   async function logout() {
     await request('POST', '/logout');
@@ -38,7 +51,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, checking, loginMember, loginLibrarian, logout }}>
+    <AuthContext.Provider value={{ user, checking, loginMember, loginLibrarian, registerMember, logout }}>
       {children}
     </AuthContext.Provider>
   );

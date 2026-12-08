@@ -28,7 +28,12 @@ export default function Login() {
         <button type="submit">Log In</button>
         {/* TODO: add link to register, or a separate /register route */}
         <Link to="/librarian">Librarian login</Link>
+        <p style={{ textAlign: 'center', fontSize: '0.9rem', marginTop: '10px' }}>
+      Don't have an account?
+      <Link to="/register"> Register here</Link>
+      </p>
       </form>
+      
     </div>
   );
 }
