@@ -152,6 +152,18 @@ async function updateRequest(requestId, status, actor) {
 
         let loan = null;
         if (status === 'Approved') {
+            //  The oldest Pending request for a book gets the copy first
+            const older = await client.query(
+                `SELECT 1 FROM loan_requests
+                WHERE book_id = $1 AND status = 'Pending' AND id <> $2
+                    AND requested_at < (SELECT requested_at FROM loan_requests WHERE id = $2)
+                LIMIT 1`,
+                [request.bookId, request.id]
+            );
+            if (older.rows.length > 0) {
+                throw new AppError(400, 'An older request for this book is waiting. Approve or deny it first.');
+            }
+
             // The librarian is allowed to approve, so a broken rule is always a 400 here
             const reason = await borrowBlockReason(client, request.memberId, request.bookId, todayString(), request.id);
             if (reason) {

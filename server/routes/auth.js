@@ -67,43 +67,47 @@ router.get('/me', requireLogin, async (req, res) => {
     return res.json({ user: { role, ...user } });
 });
 
-// Register a new member
-
+//  POST /api/register: creates a member account and logs the new member in
+//  The checks throw AppError, so the error handler answers { error } like every other route
 router.post('/register', async (req, res) => {
-  const { firstName, lastName, email, password } = req.body;
+  const { firstName, lastName, email, password } = req.body || {};
 
-  try {
-    // Check if email exists
-    const userCheck = await query('SELECT id FROM members WHERE email = $1', [email]);
-    if (userCheck.rows.length > 0) {
-      return res.status(400).json({ reason: 'Email is already registered' });
-    }
-
-    // Hash password
-    const salt = await bcrypt.genSalt(10);
-    const passwordHash = await bcrypt.hash(password, salt);
-
-    // Insert into DB 
-    const result = await query(
-      `INSERT INTO members (first_name, last_name, email, password_hash) 
-       VALUES ($1, $2, $3, $4) 
-       RETURNING id, first_name, last_name, email, status`,
-      [firstName, lastName, email, passwordHash]
-    );
-
-    const newUser = result.rows[0];
-
-    // Log them in immediately by setting the session
-    // (Adapt this depending on how your login route sets the session)
-    req.session.user = { role: 'member', ...newUser };
-    
-    res.status(201).json({ user: { role: 'member', ...newUser } });
-
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ reason: 'Server error during registration' });
+  //  Check every field before touching the database (400 with a clear message)
+  if (typeof firstName !== 'string' || !firstName.trim() || typeof lastName !== 'string' || !lastName.trim()) {
+      throw new AppError(400, 'Enter your first and last name.');
   }
-});
 
+  const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      throw new AppError(400, 'Enter a valid email address.');
+  }
+
+  if (typeof password !== 'string' || password.length < 6) {
+      throw new AppError(400, 'Password must be at least 6 characters.');
+  }
+
+  //  Emails are saved in lower case, so "Ann@x.com" and "ann@x.com" are the same account
+  const taken = await query('SELECT 1 FROM members WHERE lower(email) = $1', [cleanEmail]);
+  if (taken.rows.length > 0) {
+      throw new AppError(400, 'Email is already registered.');
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10);
+  const created = await query(
+      `INSERT INTO members (first_name, last_name, email, password_hash)
+       VALUES ($1, $2, $3, $4) RETURNING id`,
+      [firstName.trim(), lastName.trim(), cleanEmail, passwordHash]
+  );
+
+  //  New session id, then keep only the id and the role (same as login)
+  await new Promise((resolve, reject) => {
+      req.session.regenerate((error) => (error ? reject(error) : resolve()));
+  });
+  req.session.user = { id: created.rows[0].id, role: 'member' };
+
+  //  Answer with the same user shape as login
+  const user = await memberService.getUserById('member', created.rows[0].id);
+  return res.status(201).json({ user: { role: 'member', ...user } });
+});
 
 module.exports = router;
