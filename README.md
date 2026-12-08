@@ -1,6 +1,6 @@
 # Community Library
  
-A web app for a community library in which members browse the catalog, request books, renew loans, and pay late fees. Additionally, librarians approve requests, record returns, manage books and copies, and suspend members.
+A web app for a community library in which members register, browse the catalog, request books, renew loans, and pay late fees. Additionally, librarians approve requests, record returns, manage books and copies, and suspend members.
  
 CMPT 315, Fall 2026, group A4.
  
@@ -50,6 +50,13 @@ PostgreSQL should be on on your computer, so open `psql` as a superuser and run:
 CREATE USER library WITH PASSWORD 'library';
 CREATE DATABASE library OWNER library;
 ```
+
+Alternatively:
+
+1. Open pgAdmin and connect to your local server.
+2. Right-click **Databases** > **Create** > **Database**.
+3. Name it `library` and set the Owner to `library`.
+4. If the user `library` doesn't exist, right-click **Login/Group Roles** > **Create** > **Login/Group Role**, name it `library`, and give it a password of `library` in the Definition tab.
  
 If you choose other names or another password, change `DATABASE_URL` in `server/.env` in step 2.
  
@@ -115,3 +122,14 @@ Run `npm run db:setup` again inside `server/` and it will delete all tables and 
 | `VITE_API_URL` | `http://localhost:3001` | Address of the API |
  
 Restart the client after you change `client/.env`.
+
+## Troubleshooting
+
+**Error: `ECONNREFUSED` or `password authentication failed`**
+- Ensure your PostgreSQL service is actually running (search "Services" in Windows, look for `postgresql-x64-16` or similar).
+- Check your `server/.env` file. Ensure the `DATABASE_URL` matches your local username and password (e.g., `postgres://postgres:YOUR_PASSWORD@localhost:5432/library`).
+- If the connection fails, try changing `localhost` to `127.0.0.1` in the `DATABASE_URL`.
+
+**Browser shows a white screen after logging in**
+- Check the browser console (F12). If you see `Invalid hook call`, ensure both React and React-DOM are on version 18.3.1 (or matching versions).
+- Make sure `NODE_ENV` in `server/.env` is set to `development` so the session cookies are not restricted to HTTPS.
